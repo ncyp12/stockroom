@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String     @id @default(cuid())
+  email      String     @unique
+  name       String
+  password   String
+  role       String     @default("staff")
+  createdAt  DateTime   @default(now())
+  activities Activity[]
+}
+
+model Item {
+  id          String       @id @default(cuid())
+  name        String
+  group       String
+  stock       Float        @default(0)
+  defect      Float        @default(0)
+  cost        Float        @default(0)
+  sell        Float        @default(0)
+  incoming    String       @default("[]")
+  isLocal     Boolean      @default(false)   // true = bought locally in Malaysia, no stock alerts
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  allocations Allocation[]
+  activities  Activity[]
+}
+
+model Project {
+  id              String       @id @default(cuid())
+  name            String
+  address         String       @default("")
+  confirm         String       @default("pending")   // "confirmed" | "pending"
+  fulfill         String       @default("pending")   // "pending" | "sent_out"
+  paymentStatus   String       @default("unpaid")    // "unpaid" | "partial" | "paid"
+  paymentReceived Float        @default(0)           // RM amount received so far
+  paymentTotal    Float        @default(0)           // RM total invoice amount
+  paymentNotes    String       @default("")          // e.g. "50% deposit paid 12/5/26"
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  allocations     Allocation[]
+  activities      Activity[]
+}
+
+model Allocation {
+  id        String  @id @default(cuid())
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  item      Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId    String
+  qty       Float
+
+  @@unique([projectId, itemId])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+  userName  String
+  action    String
+  detail    String
+  item      Item?    @relation(fields: [itemId], references: [id])
+  itemId    String?
+  project   Project? @relation(fields: [projectId], references: [id])
+  projectId String?
+  createdAt DateTime @default(now())
+}
